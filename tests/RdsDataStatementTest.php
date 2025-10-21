@@ -1,11 +1,13 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Nemo64\DbalRdsData\Tests;
 
-
-use Doctrine\DBAL\FetchMode;
 use Nemo64\DbalRdsData\RdsDataStatement;
 use PHPUnit\Framework\TestCase;
+
+use function range;
 
 class RdsDataStatementTest extends TestCase
 {
@@ -16,7 +18,7 @@ class RdsDataStatementTest extends TestCase
         $this->createRdsDataServiceClient();
     }
 
-    public function testRetainFetchMode()
+    public function testRetainFetchMode(): void
     {
         foreach (range(1, 2) as $item) {
             $this->addClientCall(
@@ -32,25 +34,24 @@ class RdsDataStatementTest extends TestCase
                     'sql' => 'SELECT 1 AS id',
                 ],
                 [
-                    "columnMetadata" => [
-                        ["label" => "id"],
+                    'columnMetadata' => [
+                        ['label' => 'id'],
                     ],
-                    "numberOfRecordsUpdated" => 0,
-                    "records" => [
+                    'numberOfRecordsUpdated' => 0,
+                    'records' => [
                         [
-                            ["longValue" => 1],
+                            ['longValue' => 1],
                         ],
                     ],
-                ]
+                ],
             );
         }
 
         $statement = new RdsDataStatement($this->connection, 'SELECT 1 AS id');
 
-        $statement->setFetchMode(FetchMode::NUMERIC);
-        $statement->execute();
-        $this->assertEquals([[1]], $statement->fetchAll());
-        $statement->execute();
-        $this->assertEquals([[1]], $statement->fetchAll());
+        $result1 = $statement->execute();
+        $this->assertEquals([[1]], $result1->fetchAllNumeric());
+        $result2 = $statement->execute();
+        $this->assertEquals([[1]], $result2->fetchAllNumeric());
     }
 }

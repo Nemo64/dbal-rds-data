@@ -1,77 +1,18 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Nemo64\DbalRdsData\Tests;
 
-
 use Aws\Result;
-use Doctrine\DBAL\FetchMode;
 use Nemo64\DbalRdsData\RdsDataResult;
-use Nemo64\DbalRdsData\Tests\TestClasses\ClassWithConstructor;
 use PHPUnit\Framework\TestCase;
+
+use function iterator_to_array;
 
 class RdsDataResultTest extends TestCase
 {
-    /**
-     * @var RdsDataResult
-     */
-    private $result;
-
-    public static function modes()
-    {
-        yield 'ASSOCIATIVE' => [
-            [FetchMode::ASSOCIATIVE],
-            ['col1' => 'foo', 'col2' => 'bar'],
-        ];
-
-        yield 'NUMERIC' => [
-            [FetchMode::NUMERIC],
-            ['foo', 'bar'],
-        ];
-
-        yield 'MIXED' => [
-            [FetchMode::MIXED],
-            ['col1' => 'foo', 'col2' => 'bar', 'foo', 'bar'],
-        ];
-
-        yield 'STANDARD_OBJECT' => [
-            [FetchMode::STANDARD_OBJECT],
-            (object)['col1' => 'foo', 'col2' => 'bar'],
-        ];
-
-        yield 'COLUMN' => [
-            [FetchMode::COLUMN],
-            'foo',
-        ];
-
-        yield 'COLUMN_SPECIFIC' => [
-            [FetchMode::COLUMN, 1],
-            'bar',
-        ];
-
-        yield 'CUSTOM_OBJECT' => [
-            [FetchMode::CUSTOM_OBJECT, \stdClass::class],
-            (object)['col1' => 'foo', 'col2' => 'bar'],
-        ];
-
-        $object = new ClassWithConstructor();
-        $object->set('foo', 'bar');
-        $object->dataDuringConstruct = ['foo', 'bar'];
-        yield 'CUSTOM_OBJECT_WITH_PROPER_CLASS' => [
-            [FetchMode::CUSTOM_OBJECT, ClassWithConstructor::class], $object
-        ];
-
-        $object = clone $object;
-        $object->dataPassedToConstructor = ['hi'];
-        yield 'CUSTOM_OBJECT_WITH_PROPER_CLASS_AND_CONSTRUCTOR_ARGUMENT' => [
-            [FetchMode::CUSTOM_OBJECT, ClassWithConstructor::class, 'hi'], $object
-        ];
-
-        $object = clone $object;
-        $object->dataPassedToConstructor = ['arg1', 'arg2'];
-        yield 'CUSTOM_OBJECT_WITH_PROPER_CLASS_AND_CONSTRUCTOR_ARGUMENT2' => [
-            [FetchMode::CUSTOM_OBJECT, ClassWithConstructor::class, ['arg1', 'arg2']], $object
-        ];
-    }
+    private RdsDataResult $result;
 
     protected function setUp(): void
     {
@@ -89,61 +30,59 @@ class RdsDataResultTest extends TestCase
         ]));
     }
 
-    /**
-     * @dataProvider modes
-     */
-    public function testFetch($fetchMode, $expectedResult)
+    public function testFetchAssociative(): void
     {
-        $this->result->setFetchMode(...$fetchMode);
-
-        $this->assertEquals($expectedResult, $this->result->fetch());
-        $this->assertEquals(false, $this->result->fetch());
+        $this->assertEquals(['col1' => 'foo', 'col2' => 'bar'], $this->result->fetchAssociative());
+        $this->assertEquals(false, $this->result->fetchAssociative());
     }
 
-    /**
-     * @dataProvider modes
-     */
-    public function testFetchAllSetFetchMode($fetchMode, $expectedResult)
+    public function testFetchNumeric(): void
     {
-        $this->result->setFetchMode(...$fetchMode);
+        $this->assertEquals(['foo', 'bar'], $this->result->fetchNumeric());
+        $this->assertEquals(false, $this->result->fetchNumeric());
+    }
+
+    public function testFetchOne(): void
+    {
+        $this->assertEquals('foo', $this->result->fetchOne());
+        $this->assertEquals(false, $this->result->fetchOne());
+    }
+
+    public function testFetchAllAssociative(): void
+    {
         $this->assertEquals(
-            [$expectedResult],
-            $this->result->fetchAll()
+            [['col1' => 'foo', 'col2' => 'bar']],
+            $this->result->fetchAllAssociative(),
         );
     }
 
-    /**
-     * @dataProvider modes
-     */
-    public function testFetchAllGiveFetchMode($fetchMode, $expectedResult)
+    public function testFetchAllNumeric(): void
     {
         $this->assertEquals(
-            [$expectedResult],
-            $this->result->fetchAll(...$fetchMode)
+            [['foo', 'bar']],
+            $this->result->fetchAllNumeric(),
         );
     }
 
-    public function testFetchColumn()
+    public function testFetchFirstColumn(): void
     {
-        $this->assertEquals('bar', $this->result->fetchColumn(1));
-        $this->assertEquals(false, $this->result->fetchColumn(1));
+        $this->assertEquals(['foo'], $this->result->fetchFirstColumn());
     }
 
-    /**
-     * @dataProvider modes
-     */
-    public function testIterator($fetchMode, $expectedResult)
+    public function testIterator(): void
     {
-        $this->result->setFetchMode(...$fetchMode);
-        $this->assertEquals([$expectedResult], iterator_to_array($this->result->getIterator()));
+        $this->assertEquals(
+            [['col1' => 'foo', 'col2' => 'bar']],
+            iterator_to_array($this->result->getIterator()),
+        );
     }
 
-    public function testColumnCount()
+    public function testColumnCount(): void
     {
         $this->assertEquals(2, $this->result->columnCount());
     }
 
-    public function testCount()
+    public function testRowCount(): void
     {
         $this->assertEquals(1, $this->result->rowCount());
     }

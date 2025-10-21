@@ -1,14 +1,14 @@
 <?php
 
+declare(strict_types=1);
 
 namespace Nemo64\DbalRdsData;
 
-
-use Doctrine\DBAL\Cache\ArrayStatement;
+use Doctrine\DBAL\Driver\Result;
 use Doctrine\DBAL\Driver\Statement;
 use Doctrine\DBAL\ParameterType;
 
-class CallbackStatement extends ArrayStatement implements Statement
+class CallbackStatement implements Statement
 {
     /**
      * @var callable
@@ -17,38 +17,34 @@ class CallbackStatement extends ArrayStatement implements Statement
 
     public function __construct(callable $callback)
     {
-        parent::__construct([]);
         $this->callback = $callback;
     }
 
+    /**
+     * @inheritDoc
+     */
+    public function bindValue(string|int $param, mixed $value, ParameterType $type): void
+    {
+        // No-op for callback statements
+    }
 
-    public function bindValue($param, $value, $type = ParameterType::STRING)
+    public function errorCode(): mixed
     {
         return false;
     }
 
-    public function bindParam($column, &$variable, $type = ParameterType::STRING, $length = null)
-    {
-        return false;
-    }
-
-    public function errorCode()
-    {
-        return false;
-    }
-
-    public function errorInfo()
+    public function errorInfo(): array
     {
         return [];
     }
 
-    public function execute($params = null)
+    /**
+     * @inheritDoc
+     */
+    public function execute(): Result
     {
-        return ($this->callback)() ?? true;
-    }
+        ($this->callback)();
 
-    public function rowCount()
-    {
-        return 0;
+        return new CallbackResult();
     }
 }

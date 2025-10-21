@@ -1,13 +1,12 @@
 <?php
 
-namespace Nemo64\DbalRdsData;
+declare(strict_types=1);
 
+namespace Nemo64\DbalRdsData;
 
 use Aws\RDSDataService\RDSDataServiceClient;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Driver;
-use Doctrine\DBAL\Driver\DriverException;
-use Doctrine\DBAL\Exception as DBALException;
 
 class RdsDataDriver extends Driver\AbstractMySQLDriver
 {
@@ -38,7 +37,7 @@ class RdsDataDriver extends Driver\AbstractMySQLDriver
             new RDSDataServiceClient($options),
             $driverOptions['resourceArn'],
             $driverOptions['secretArn'],
-            $params['dbname'] ?? null
+            $params['dbname'] ?? null,
         );
 
         $connection->setPauseRetries($driverOptions['pauseRetries'] ?? 0);
@@ -47,34 +46,15 @@ class RdsDataDriver extends Driver\AbstractMySQLDriver
         return $connection;
     }
 
-    /**
-     * @inheritDoc
-     */
-    public function getName(): string
-    {
-        return 'rds-data';
-    }
-
-    public function convertException($message, DriverException $exception)
-    {
-        switch ($exception->getErrorCode()) {
-            case '6000':
-                return new DBALException\ConnectionException($message, $exception);
-
-            default:
-                return parent::convertException($message, $exception);
-        }
-    }
-
-    public function getDatabase(Connection $conn)
+    public function getDatabase(Connection $conn): string|null
     {
         $params = $conn->getParams();
         if (isset($params['dbname'])) {
             return $params['dbname'];
         }
 
-        $connection = $conn->getWrappedConnection();
-        if (!$connection instanceof RdsDataConnection) {
+        $connection = $conn->getNativeConnection();
+        if (! $connection instanceof RdsDataConnection) {
             return null;
         }
 
